@@ -1,0 +1,4 @@
+interface:
+  display_name: "项目管理规范"
+  short_description: "规划插件化项目的 Git 分支、独立版本、跨仓依赖和学校升级顺序"
+  default_prompt: "使用 $smart-project-management 为本次插件变更制定分支和版本方案，说明依赖、升级顺序和回退条件。"
