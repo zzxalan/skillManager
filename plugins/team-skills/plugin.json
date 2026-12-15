@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "team-skills",
-  "version": "0.1.17",
+  "version": "0.1.18",
   "description": "团队维护的可复用 Agent Skills，用于沉淀共享 AI 工作流。",
   "author": {
     "name": "outbook"

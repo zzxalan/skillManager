@@ -1,6 +1,6 @@
 {
   "name": "team-skills",
-  "version": "0.1.17",
+  "version": "0.1.18",
   "description": "团队维护的可复用 Agent Skills，用于沉淀共享 AI 工作流。",
   "author": {
     "name": "outbook"
@@ -10,6 +10,8 @@
   "main": "./index.js",
   "files": [
     "index.js",
-    "plugins/team-skills/skills"
+    "plugins/team-skills/skills",
+    "!**/{.gradle,.idea,__pycache__,build,dist}/**",
+    "!**/{.env,.env.local,application-dev.yml,*.pyc}"
   ]
 }

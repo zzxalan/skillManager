@@ -143,6 +143,9 @@ def copy_template(template_dir: Path, target_dir: Path, replacements: dict[str, 
     for source in files():
         relative = source.relative_to(template_dir)
         rendered_parts = [replace_tokens(part, replacements) for part in relative.parts]
+        # npm omits .npmrc and rewrites .gitignore when packing Git plugins.
+        if source.name in {".gitignore.template", ".npmrc.template"}:
+            rendered_parts[-1] = source.stem
         destination = target_dir.joinpath(*rendered_parts)
 
         destination.parent.mkdir(parents=True, exist_ok=True)

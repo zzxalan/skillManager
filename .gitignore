@@ -4,3 +4,10 @@ __pycache__/
 node_modules/
 .DS_Store
 *.log
+
+# Generated caches in the embedded project template
+.gradle/
+.idea/
+plugins/team-skills/skills/init-smart-plugin/assets/templates/**/build/
+plugins/team-skills/skills/init-smart-plugin/assets/templates/**/dist/
+plugins/team-skills/skills/init-smart-plugin/assets/templates/**/application-dev.yml

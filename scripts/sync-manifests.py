@@ -37,7 +37,11 @@ def manifests(root):
         "private": True,
         "type": "module",
         "main": "./index.js",
-        "files": ["index.js", f"{plugin.as_posix()}/skills"],
+        "files": [
+            "index.js", f"{plugin.as_posix()}/skills",
+            "!**/{.gradle,.idea,__pycache__,build,dist}/**",
+            "!**/{.env,.env.local,application-dev.yml,*.pyc}",
+        ],
     }
 
 

@@ -139,6 +139,16 @@ class TeamSkills(unittest.TestCase):
                          "--workspace", self.tmp)
             self.assertEqual(result.returncode, expected)
 
+    @unittest.skipUnless(shutil.which("npm"), "npm is required to check the OpenCode archive")
+    def test_opencode_package(self):
+        result = run("npm", "pack", "--dry-run", "--json", "--ignore-scripts", "--offline", cwd=ROOT)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        packed = {f["path"] for f in json.loads(result.stdout)[0]["files"]}
+        self.assertFalse(any("/.gradle/" in f or "/__pycache__/" in f for f in packed))
+        required = run("git", "ls-files", "plugins/team-skills/skills", cwd=ROOT)
+        self.assertEqual(required.returncode, 0, required.stderr)
+        self.assertFalse((set(required.stdout.splitlines()) | {"index.js", "package.json"}) - packed)
+
     def test_scaffold(self):
         skill = shutil.copytree(SKILLS / "init-smart-plugin", self.tmp / "skill")
         template = skill / "assets/templates/smart-mixed-plugin"
@@ -161,6 +171,9 @@ class TeamSkills(unittest.TestCase):
         for file in ["frontend/pnpm-lock.yaml", "frontend/src/h5.tsx", "frontend/index.html",
                      "backend/gradle/wrapper/gradle-wrapper.jar"]:
             self.assertTrue((out / file).is_file(), file)
+        for name in [".gitignore", "frontend/.gitignore", "frontend/.npmrc"]:
+            self.assertEqual((out / name).read_bytes(), (template / (name + ".template")).read_bytes())
+            self.assertFalse((out / (name + ".template")).exists())
         self.assertTrue(os.access(out / "backend/gradlew", os.X_OK))
         gradle = (out / "backend/build.gradle").read_text()
         self.assertNotRegex(gradle, r"['\"](?:-u|--user)['\"]")
