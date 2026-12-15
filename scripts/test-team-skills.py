@@ -157,6 +157,7 @@ class TeamSkills(unittest.TestCase):
             cache.mkdir(parents=True, exist_ok=True)
             (cache / "sentinel").touch()
         (template / "link").symlink_to(template)
+        (template / "backend/gradlew").chmod(0o644)
         cmd = [sys.executable, skill / "scripts/init-smart-plugin.py", "--plugin-name", "sample-app",
                "--display-name", "示例", "--base-version", "5.1.1005", "--output-dir", self.tmp]
         out = self.tmp / "smart-sample-app-mixed"

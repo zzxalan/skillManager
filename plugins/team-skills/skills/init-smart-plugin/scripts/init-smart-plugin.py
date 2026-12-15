@@ -186,6 +186,9 @@ def generate(config: PluginConfig, force: bool) -> None:
         "__APP_CODE__": config.app_code,
     }
     copy_template(template_dir, config.target_dir, replacements)
+    # Some clients extract every template file without executable bits.
+    wrapper = config.target_dir / "backend" / "gradlew"
+    wrapper.chmod(wrapper.stat().st_mode | 0o111)
 
 
 def main(argv: list[str]) -> int:
