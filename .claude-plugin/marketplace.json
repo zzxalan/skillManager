@@ -1,0 +1,19 @@
+{
+  "name": "skill-manager",
+  "description": "团队维护的可复用 Agent Skills，用于沉淀共享 AI 工作流。",
+  "owner": {
+    "name": "outbook"
+  },
+  "plugins": [
+    {
+      "name": "team-skills",
+      "version": "0.1.17",
+      "description": "团队维护的可复用 Agent Skills，用于沉淀共享 AI 工作流。",
+      "author": {
+        "name": "outbook"
+      },
+      "source": "./plugins/team-skills",
+      "category": "productivity"
+    }
+  ]
+}

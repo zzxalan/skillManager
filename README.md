@@ -2,12 +2,12 @@
 
 这个仓库用于沉淀个人和团队可复用的 AI Agent Skills。当前结构按两种使用方式设计：
 
-- `plugins/team-skills/skills/`：团队共享的正式 skills，作为 Codex / ZCode plugin 分发。
+- `plugins/team-skills/skills/`：团队共享的正式 skills，供 Codex、ZCode、Claude Code 和 OpenCode 共用。
 - `templates/skill/`：创建新 skill 时复制的模板。
 
 ## 当前分发
 
-[0.1.16 发行说明与验证结果](docs/team-skills-slim-report.md)
+当前版本见 [team-skills 清单](plugins/team-skills/plugin.json)。[0.1.16 历史发行说明与验证结果](docs/team-skills-slim-report.md)
 
 团队插件提供 8 个入口。单独安装时按下列目录名选择。
 
@@ -40,45 +40,61 @@ python3 scripts/validate-skills.py
 
 安装后先验证 MCP 可连通；未完成安装和验证前，暂停依赖平台的操作。
 
-## 个人使用
+## 团队安装
 
-把某个 skill 同步或软链到本机的 skills 目录：
+每个客户端选择一种安装方式，避免同时配置同名的个人技能。前三个客户端使用同一个 Git 市场和插件名 `team-skills@skill-manager`。
+
+### Codex
 
 ```bash
-mkdir -p ~/.agents/skills
-ln -s /home/zzx/code/skillManager/plugins/team-skills/skills/<skill-name> ~/.agents/skills/<skill-name>
+codex plugin marketplace add https://github.com/zzxalan/skillManager.git
+codex plugin add team-skills@skill-manager
 ```
 
-如果某个项目专用，可以放到目标项目的 `.agents/skills/<skill-name>/`，跟随项目代码一起版本化。
+### ZCode
 
-## 团队分发
-
-`plugins/team-skills/` 同时按 Codex plugin 和 ZCode plugin 结构初始化：
-
-```text
-.
-├── marketplace.json                      # ZCode marketplace（仓库根目录）
-└── plugins/team-skills/
-    ├── .codex-plugin/plugin.json         # Codex plugin manifest
-    ├── .zcode-plugin/plugin.json         # ZCode plugin manifest
-    └── skills/
+```bash
+zcode plugins marketplace add https://github.com/zzxalan/skillManager.git
+zcode plugins install team-skills@skill-manager
+zcode skills list
 ```
 
-仓库内的 `.agents/plugins/marketplace.json` 是 Codex 侧的 repo-local marketplace 登记。
+也可在插件市场选择「添加插件市场」，输入 `zzxalan/skillManager` 后安装 `team-skills`。
 
-### 在 ZCode 中安装
+### Claude Code
 
-ZCode 添加 marketplace 时只探测 `.claude-plugin/marketplace.json` 和仓库根目录的 `marketplace.json`，并按 `.zcode-plugin/plugin.json`（兜底 `.claude-plugin/`、`.codex-plugin/`）读取插件清单。
+```bash
+claude plugin marketplace add https://github.com/zzxalan/skillManager.git
+claude plugin install team-skills@skill-manager
+claude plugin list
+```
 
-团队成员任选一种方式：
+### OpenCode 2.x
 
-1. 打开 **Settings → Plugin Management → Discover**，点 **`+`** 添加 marketplace：
-   - 本地目录：选择本仓库根目录；
-   - 或填入 GitHub 仓库，例如 `zzxalan/skillManager`。
-2. 在 Discover 列表找到 `团队技能`（`team-skills@skill-manager`），点 **Get** 安装，默认启用。
-3. 在 **Settings → Skills** 或 `/` 菜单确认技能已出现。
+使用 OpenCode 2.4.5 的 Git 插件入口，跟踪 main 分支。
 
-更新 skills 后，在 marketplace 上刷新并重装插件即可拿到新版本；发布前记得把 `marketplace.json` 与 `.zcode-plugin/plugin.json`、`.codex-plugin/plugin.json` 的 `version` 保持一致（校验脚本会检查 ZCode 侧的版本一致性）。
+```bash
+opencode plugin add 'git+https://github.com/zzxalan/skillManager.git#main'
+opencode plugin list
+```
+
+已有仓库的用户也可在 `~/.config/opencode/opencode.json` 的 `skills` 数组中加入 `/你的绝对路径/skillManager/plugins/team-skills/skills`，无需再安装 Git 插件。
+
+### 使用与更新
+
+安装后新开会话，试用「请用 prompt-optimizer 优化提示词『写一个分页接口』，只输出提示词」。Claude Code 可输入 `/team-skills:prompt-optimizer 写一个分页接口`。OpenCode 使用不带插件前缀的技能 ID。初始化工程需要显式调用 `init-smart-plugin` 并确认预览。
+
+从 0.1.16 升级时，原有 Git 市场名称和插件标识不变。先刷新市场并更新插件。如果之前绑定的是旧版市场 JSON 文件，请改为添加仓库地址。OpenCode 可用 `opencode plugin update` 更新跟踪分支的插件。
+
+## 维护分发文件
+
+版本、作者、说明和 Codex 展示信息统一在 [插件根清单](plugins/team-skills/plugin.json) 中维护。发布时修改一次版本并执行以下命令，将生成的三个 JSON 文件一并提交。
+
+```bash
+python3 scripts/sync-manifests.py
+python3 scripts/validate-skills.py
+python3 scripts/test-team-skills.py
+```
 
 ## 设计原则
 

@@ -47,13 +47,21 @@ class TeamSkills(unittest.TestCase):
 
     def test_distribution(self):
         subprocess.run([sys.executable, ROOT / "scripts/sync-standards.py"], check=True)
-        market = json.loads((ROOT / "marketplace.json").read_text())
-        version = next(p["version"] for p in market["plugins"] if p["name"] == "team-skills")
-        for file in ["plugin.json", ".zcode-plugin/plugin.json", ".codex-plugin/plugin.json"]:
-            manifest = json.loads((PLUGIN / file).read_text())
-            self.assertEqual(manifest["version"], version, file)
-            base = PLUGIN / manifest["skills"]
-            self.assertEqual({p.parent.name for p in base.glob("*/SKILL.md")}, NAMES)
+        subprocess.run([sys.executable, ROOT / "scripts/sync-manifests.py", "--check"], check=True)
+        market = json.loads((ROOT / ".claude-plugin/marketplace.json").read_text())
+        entry, = market["plugins"]
+        self.assertEqual(market["name"], "skill-manager")
+        self.assertEqual(entry["name"], "team-skills")
+        self.assertEqual(ROOT / entry["source"], PLUGIN)
+        canonical = json.loads((PLUGIN / "plugin.json").read_text())
+        self.assertIn("interface", canonical["extensions"]["com.openai"])
+        self.assertNotIn("skills", canonical)
+        for file in [PLUGIN / ".claude-plugin/plugin.json", ROOT / "package.json"]:
+            data = json.loads(file.read_text())
+            for key in ("name", "version", "description", "author"):
+                self.assertEqual(data[key], canonical[key], file)
+                self.assertEqual(entry[key], canonical[key])
+        self.assertEqual({p.parent.name for p in SKILLS.glob("*/SKILL.md")}, NAMES)
         self.assertEqual({p.name for p in SKILLS.iterdir() if p.is_dir()},
                          NAMES | {"smart-info", "smart-cicd"})
         for name in NAMES:
@@ -65,11 +73,26 @@ class TeamSkills(unittest.TestCase):
         with self.assertRaises(AssertionError):
             self.check_links(broken)
 
+    def test_manifest_sync(self):
+        plugin = self.tmp / "plugins/team-skills"
+        (plugin / "skills").mkdir(parents=True)
+        shutil.copy(PLUGIN / "plugin.json", plugin)
+        cmd = [sys.executable, ROOT / "scripts/sync-manifests.py", "--repo-root", self.tmp]
+        self.assertEqual(run(*cmd).returncode, 0)
+        package = self.tmp / "package.json"
+        package.write_text("{}")
+        self.assertNotEqual(run(*cmd, "--check").returncode, 0)
+        self.assertEqual(package.read_text(), "{}")
+        self.assertEqual(run(*cmd).returncode, 0)
+        self.assertEqual(run(*cmd, "--check").returncode, 0)
+
     def test_trigger_boundaries(self):
         for name in NAMES:
             agent = (SKILLS / name / "agents/openai.yaml").read_text()
             self.assertIn("$" + name, agent)
             self.assertEqual("allow_implicit_invocation: false" in agent, name in EXPLICIT)
+            header = (SKILLS / name / "SKILL.md").read_text().split("---")[1]
+            self.assertEqual("disable-model-invocation: true" in header, name in EXPLICIT)
             if name in EXPLICIT:
                 self.assertIn("仅显式调用 $" + name, (SKILLS / name / "SKILL.md").read_text())
         for name, required, broad in [

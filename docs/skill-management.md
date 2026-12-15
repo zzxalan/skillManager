@@ -150,22 +150,22 @@ description: Helps write release notes.
 
 ## 本仓库落地方式
 
-当前仓库结构：
+团队插件使用 [Agent Plugins 1.0](https://agent-plugins.org/) 根清单，Codex 展示信息位于 `extensions["com.openai"].interface`。目录结构如下。
 
 ```text
 .
-├── marketplace.json                    # ZCode marketplace（仓库根目录）
-├── .agents/plugins/marketplace.json    # Codex repo-local marketplace
-├── docs/skill-management.md
+├── .claude-plugin/marketplace.json         # 生成，Codex、ZCode、Claude Code 共用
+├── package.json                           # 生成，OpenCode Git 安装
+├── index.js                               # OpenCode 2.x 注册入口
 ├── plugins/team-skills/
-│   ├── .codex-plugin/plugin.json       # Codex plugin manifest
-│   ├── .zcode-plugin/plugin.json       # ZCode plugin manifest
-│   └── skills/
-├── scripts/validate-skills.py
-└── templates/skill/
+│   ├── plugin.json                        # 唯一手工维护的元数据
+│   ├── .claude-plugin/plugin.json          # 生成，兼容清单
+│   └── skills/                            # 四个客户端共用
+├── scripts/sync-manifests.py
+└── scripts/validate-skills.py
 ```
 
-skill 本体（`SKILL.md` + `references/` + `scripts/` + `assets/`）是跨客户端通用的；各客户端的差异只在插件清单和 marketplace 登记文件。新增 skill 不需要改任何清单文件，发布插件版本时统一更新三处 `version`（根 `marketplace.json`、`.zcode-plugin/plugin.json`、`.codex-plugin/plugin.json`）。
+发布时只改插件根清单的 `version`，运行 `python3 scripts/sync-manifests.py`。校验脚本会以 `--check` 模式检测生成文件是否过期。OpenCode 通过 Bun 读取各目录的 `SKILL.md`，跳过仅存放兼容资料的目录。显式调用限制同时写入 `SKILL.md` 的 `disable-model-invocation: true` 和 `agents/openai.yaml` 的 `allow_implicit_invocation: false`，正文保留触发条件说明。
 
 新增团队 skill：
 

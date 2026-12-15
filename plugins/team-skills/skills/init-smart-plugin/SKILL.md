@@ -1,11 +1,12 @@
 ---
 name: init-smart-plugin
-description: "仅显式调用 $init-smart-plugin 时生成 Smart mixed 插件的 Gradle 与 Vite 工程。"
+description: "仅显式调用 $init-smart-plugin 或使用客户端对应的显式技能命令时生成 Smart mixed 插件的 Gradle 与 Vite 工程。"
+disable-model-invocation: true
 ---
 
 # 初始化 Smart 插件
 
-仅当用户显式调用 $init-smart-plugin 才运行。在本技能目录预览，基座版本优先取目标上下文 backend/gradle/libs.versions.toml 的 outbook-core，缺项再问。
+仅当用户显式调用 $init-smart-plugin 或客户端中的同名技能才运行。在本技能目录预览，基座版本优先取目标上下文 backend/gradle/libs.versions.toml 的 outbook-core，缺项再问。
 
 ```sh
 python3 scripts/init-smart-plugin.py --plugin-name sample-app --display-name 示例 --base-version 5.0.6 --output-dir ./preview --dry-run
