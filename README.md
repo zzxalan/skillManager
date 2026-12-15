@@ -5,6 +5,19 @@
 - `plugins/team-skills/skills/`：团队共享的正式 skills，作为 Codex / ZCode plugin 分发。
 - `templates/skill/`：创建新 skill 时复制的模板。
 
+## 当前分发
+
+[0.1.16 发行说明与验证结果](docs/team-skills-slim-report.md)
+
+团队插件提供 8 个入口。单独安装时按下列目录名选择。
+
+- 工程与开发用 `init-smart-plugin`、`smart-frontend-standards`、`smart-backend-standards`。
+- 客户定制和版本规划用 `smart-customer-customization`、`smart-project-management`。
+- 平台操作和联调登录用 `smart-platform`、`smart-token-login`。
+- 提示词改写用 `prompt-optimizer`。
+
+`smart-info` 和 `smart-cicd` 保留兼容资料与脚本，不注册为技能。
+
 ## 推荐流程
 
 1. 先把高频、步骤稳定、反复需要解释给 AI 的流程写成候选 skill。
@@ -19,13 +32,13 @@ python3 scripts/validate-skills.py
 
 ## smart-cicd MCP 配置
 
-`team-skills` 不会自动安装 smart-cicd MCP。识别到 MCP 未安装时，请先在所用客户端手动添加，再执行 smart 项目相关操作：
+`team-skills` 不会自动安装 smart-cicd MCP。识别到 MCP 未安装时，请先在所用客户端手动添加，再执行依赖平台的操作。本地编码、文档和离线验证无需 MCP：
 
 - MCP 地址固定为 `http://192.168.20.213:3300/api/mcp`。
 - 在请求 headers 中填写 `X-CICD-Username`（账号）和 `X-CICD-Password`（密码）。
 - 账号密码仅保存在客户端的 headers 配置中，不要写入仓库、命令或聊天内容。
 
-安装后先验证 MCP 可连通；未完成安装和验证前，不执行 smart 项目操作。
+安装后先验证 MCP 可连通；未完成安装和验证前，暂停依赖平台的操作。
 
 ## 个人使用
 

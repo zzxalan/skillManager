@@ -92,7 +92,7 @@ def validate_skill(skill_dir: Path, reporter: Reporter) -> None:
         reporter.error(f"{skill_md}: 缺少 description")
     elif len(description) > 1024:
         reporter.error(f"{skill_md}: description 长度不能超过 1024")
-    elif len(description.split()) < 8:
+    elif len(description.split()) < 8 and len(re.findall(r"[\u4e00-\u9fff]", description)) < 16:
         reporter.warning(f"{skill_md}: description 过短，可能影响自动触发")
 
     line_count = len(skill_md.read_text(encoding="utf-8").splitlines())
@@ -276,8 +276,15 @@ def main() -> int:
     validate_marketplace(repo_root, reporter)
     validate_zcode_marketplace(repo_root, reporter)
 
+    checked = 0
     for skills_root in skills_roots:
         for skill_dir in skill_dirs(skills_root):
+            # 兼容目录随包分发，但不注册成可触发技能。
+            if (skills_root.parent.name == "team-skills"
+                    and skill_dir.name in {"smart-info", "smart-cicd"}
+                    and not (skill_dir / "SKILL.md").exists()):
+                continue
+            checked += (skill_dir / "SKILL.md").is_file()
             validate_skill(skill_dir, reporter)
 
     if reporter.warnings:
@@ -291,7 +298,6 @@ def main() -> int:
             print(f"  - {item}")
         return 1
 
-    checked = sum(len(skill_dirs(root)) for root in skills_roots)
     print(f"OK: plugin manifest 和 {checked} 个 skill 校验通过")
     return 0
 

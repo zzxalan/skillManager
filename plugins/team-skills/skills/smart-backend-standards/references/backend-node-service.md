@@ -1,15 +1,5 @@
 # 节点树、NodeService 与 Extract 扩展
 
-## 适用场景
-
-当任务涉及以下内容时，读取本文件：
-
-- 插件新增或改造节点树能力。
-- 基于 `@Extract(bus = "NodeService", scene = "...")` 提供节点服务。
-- 复用宿主通用节点接口 `/node/init`、`/node/search`、`/node/children`。
-- 需要把校区、楼栋、房间、设备等层级结构接入树选择器。
-- 需要按权限过滤节点树，或把已有 Node 树兼容转换为业务接口返回结构。
-
 ## 强制规则
 
 - 节点树是 `Extract` 的专项场景；通用扩展点设计、`bus/scene` 命名和宿主获取方式先遵守 `backend-extract-extension.md`，本文件只补充 `NodeService` 相关约束。
@@ -36,23 +26,3 @@
 - 禁止只过滤叶子设备，不清理被过滤后为空的上级节点。
 - 禁止把业务 VO 结构当作节点树的唯一事实来源，再倒推搜索、懒加载和权限逻辑。
 - 禁止插件和宿主混用错误的 Bean 注入方式，导致实际运行时拿不到主程序能力。
-
-## 开发或评审检查点
-
-- `@Extract` 的 `bus` 和 `scene` 是否准确，命名是否稳定可复用。
-- 节点服务是否优先复用了宿主已有的房间树或设备树实现，而不是重复造轮子。
-- `initTree`、`getChildren`、`searchNode` 是否保持同一套权限和过滤语义。
-- 权限过滤后是否已经移除所有空容器节点。
-- 自定义 Controller 是否只是兼容层，而不是重新承担节点树拼装职责。
-- 设备节点的数据类型和业务类型转换是否只发生在边界层。
-
-## 仓库参考位置
-
-- 宿主通用节点接口：`smart-core-mixed/backend/src/main/java/com/outbook/smart/controller/NodeController.java`
-- 宿主节点服务工厂：`smart-core-mixed/backend/src/main/java/com/outbook/smart/component/node/NodeFactory.java`
-- 宿主房间节点服务：`smart-core-mixed/backend/src/main/java/com/outbook/smart/extract/node/RoomNodeService.java`
-- 宿主教室屏节点服务：`smart-core-mixed/backend/src/main/java/com/outbook/smart/extract/node/ClassPanelNodeService.java`
-- pubInfo 按权限挂设备示例：`smart-pubInfo-mixed/backend/src/main/java/com/outbook/smart/pubInfo/extract/node/PubScreenClassPanelNodeService.java`
-- 门锁节点服务示例：`smart-door-mixed/backend/src/main/java/com/outbook/smart/door/extract/node/DoorLockNodeService.java`
-- 门锁页直接调用通用节点接口示例：`smart-door-mixed/frontend/src/pages/door/api.ts`
-- 门锁页消费嵌套节点树示例：`smart-door-mixed/frontend/src/pages/door-settings/index.tsx`

@@ -1,37 +1,6 @@
-# Smart Project Map
+# Smart 项目地图（兼容快照）
 
-## 目录
-
-- [项目模型](#项目模型)
-- [插件术语](#插件术语)
-- [基座](#基座)
-- [核心微前端插件](#核心微前端插件)
-- [工具插件](#工具插件)
-- [终端与应用系统](#终端与应用系统)
-- [快速归属判断](#快速归属判断)
-- [维护规则](#维护规则)
-
-## 项目模型
-
-smart 是电子班牌/空间管理项目体系，采用 `smart-core` 基座 + 多个 `smart-*` 插件 + 工具插件 + 终端/应用系统的组织方式。
-
-- `smart-core`：基座系统，负责公共底座能力、插件加载、运行容器和公共服务。
-- `smart-*` 插件：围绕具体业务域拆分的插件工程，多数采用 `smart-<domain>-mixed` 命名，通常同时包含后端和前端。
-- 工具插件：围绕运维、健康检查、脚本执行等辅助能力组织的插件，例如 `smart-tools`。
-- 终端/应用系统：不作为 smart-core 微前端插件运行，例如 Android 电子班牌终端、微信小程序。
-
-## 插件术语
-
-| 术语 | 定义 | 权威来源 | 示例 |
-| --- | --- | --- | --- |
-| 插件工程名 | 工作区目录和 Git 仓库主名称 | 实际仓库/用户确认清单 | `smart-attendance-mixed` |
-| 插件标识 | `frontend/public/config.json` 顶层 `app`，用于机器识别，区分大小写 | 当前 `config.json` | `attendance` |
-| 插件正式名称 | `frontend/public/config.json` 顶层 `appName` | 当前 `config.json` | 考勤应用 |
-| 插件别名 | 团队或业务交流中的自然语言称呼，只用于识别 | 用户确认/稳定的工作区用法 | 考勤、课堂考勤 |
-| Git 仓库 | 代码 checkout 来源 | 实际 Git remote/用户确认清单 | `ssh://root@192.168.50.2:3323/Outbook/smart-attendance-mixed.git` |
-| 本地相对路径 | smart 工作区根目录下的期望目录 | 实际工作区/用户确认清单 | `./smart-attendance-mixed` |
-
-用户使用工程名、插件标识、正式名称或已登记别名中的任一称呼时，都应解析到同一个项目。别名不覆盖 `appName`，也不改变 `app`、接口参数、路由、包名或构建产物。
+只用于离线索引和 scripts/check-project-map.py，平台实况由 smart-platform 查询。插件 app 与 appName 取 frontend/public/config.json，区分大小写，缺失写“未配置”。别名冲突按工程名消歧。变更核对仓库与配置后运行 python3 scripts/check-project-map.py --workspace <工作区>。
 
 ## 基座
 
@@ -121,12 +90,3 @@ smart 是电子班牌/空间管理项目体系，采用 `smart-core` 基座 + �
 | 定时任务、后台作业、调度监控 | `smart-uniTask-mixed` |
 | Android 终端、端侧 App、硬件适配 | `ClassScreen` |
 | 家长端、教师端、小程序、移动端微信入口 | `outbook-miniprogram-v4` |
-
-## 维护规则
-
-- 新增、删除或重命名项目时，更新本文件对应清单和快速归属判断；只有触发场景发生变化时才同步修改 `SKILL.md` 的 description。
-- `app` / `appName` 变更时，直接读取对应插件的 `frontend/public/config.json` 更新本文件；不从 README、包名或目录名反推。
-- 别名只更新“已登记别名”和“快速归属判断”；发生冲突时，使用插件标识或工程名消歧。
-- 变更仓库 URL 前，优先核对实际 Git remote；变更目录或业务说明时，以实际工作区和用户确认清单为准。
-- 工程无 `frontend/public/config.json` 或缺少 `app` / `appName` 时，将两列记为“未配置”，保留工程名、仓库、别名和业务说明。
-- 更新后运行 `scripts/check-project-map.py --workspace <smart-工作区>`；发现地图与实际配置冲突时，说明差异并回写本文件。

@@ -1,9 +1,5 @@
 # 宿主消息功能接入
 
-## 适用场景
-
-当插件需要发送站内消息、未读提醒、任务通知、业务变更通知，定义消息模板或跳转动作，或需要接入宿主消息中心的投递、撤回、已读、未读和审计能力时，读取本文件。
-
 ## 强制规则
 
 - 消息主记录、接收人状态、未读数、撤回、删除、审计和推送由宿主消息模块统一管理；插件不得直接写 `sys_message`、`sys_message_receiver`、`sys_message_template_override`、`sys_message_audit_log` 等宿主消息表。
@@ -35,27 +31,3 @@
 - 把用户可变文本、敏感内容或超长内容拼入 `requestId`。
 - 在消息跳转中硬编码不可用的插件内部路径；目标不可用时应降级为详情、无跳转或其他宿主支持的安全动作。
 - 把 `@Caller` / `@Supplier` 当作消息模板发现机制；模板发现走 Extract，投递走宿主 `MessageOpenApi`。
-
-## 开发或评审检查点
-
-- 插件是否明确 `sourcePluginId`，且模板 Extract、投递 DTO、前端来源筛选保持一致。
-- 是否新增或复用了 `MessageTemplateExtract`，并标注正确的 `bus` 与 `scene`。
-- `MessageOpenApi` 是否按 MAIN Bean 注入，而不是普通构造器注入。
-- 投递 DTO 是否包含 `requestId`、`sourcePluginId`、`templateCode`、`externalBizType`、`externalBizId`、`receivers`、`variables`。
-- 必填模板变量是否全部提供，接收人是否为空、去重且符合业务权限和数据范围。
-- 失败日志是否足够定位，且非核心消息失败不会破坏主业务。
-- 若消息需要跳转，默认动作或 `MessageActionExtract` 是否能处理对象删除、无权限、插件不可用等降级场景。
-
-## 仓库参考位置
-
-- `smart-core-mixed/backend/src/main/java/com/outbook/smart/message/service/MessageOpenApi.java`
-- `smart-core-mixed/backend/src/main/java/com/outbook/smart/message/controller/MessageOpenController.java`
-- `smart-core-mixed/backend/src/main/java/com/outbook/smart/message/controller/MessageController.java`
-- `smart-core-mixed/backend/src/main/java/com/outbook/smart/message/service/impl/MessageTemplateServiceImpl.java`
-- `smart-core-mixed/backend/src/main/java/com/outbook/smart/message/service/impl/MessageActionServiceImpl.java`
-- `smart-core-mixed/backend/src/main/java/com/outbook/smart/message/extract/MessageTemplateExtract.java`
-- `smart-core-mixed/backend/src/main/java/com/outbook/smart/message/extract/MessageActionExtract.java`
-- `smart-notice-mixed/backend/src/main/java/com/outbook/smart/notice/extract/NoticeMessageTemplateExtract.java`
-- `smart-notice-mixed/backend/src/main/java/com/outbook/smart/notice/service/impl/NoticeMessageNotifyService.java`
-- `smart-course-mixed/backend/src/main/java/com/outbook/smart/course/extract/CourseMessageTemplateExtract.java`
-- `smart-exam-mixed/backend/src/main/java/com/outbook/smart/exam/service/impl/ExamMessageNotifyService.java`

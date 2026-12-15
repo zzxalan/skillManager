@@ -31,7 +31,7 @@ my-skill/
 ## Skill 与 Plugin 的边界
 
 - Skill：让 agent 按你的流程做事。适合规范、步骤、领域知识、模板、固定检查清单。
-- Plugin：把 skill、MCP、app connector、hooks、assets 等打包成可安装能力。适合团队共享或跨仓库分发。插件不自动安装 MCP。使用 smart 相关 skill 前，需由用户在客户端手动添加 smart-cicd MCP，地址固定为 `http://192.168.20.213:3300/api/mcp`，并在请求 headers 中填写 `X-CICD-Username` 与 `X-CICD-Password`。
+- Plugin：把 skill、MCP、app connector、hooks、assets 等打包成可安装能力。适合团队共享或跨仓库分发。插件不自动安装 MCP。使用依赖平台的功能前，需由用户在客户端手动添加 smart-cicd MCP，地址固定为 `http://192.168.20.213:3300/api/mcp`，并在请求 headers 中填写 `X-CICD-Username` 与 `X-CICD-Password`。
 
 简单判断：
 

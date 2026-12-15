@@ -45,11 +45,13 @@ captcha_code="${SMART_CORE_CAPTCHA_CODE:-$captcha_key}"
 remember_me="${SMART_CORE_REMEMBER_ME:-true}"
 base_url="${base_url%/}"
 
-payload=$(python3 - <<'PY' "$username" "$password" "$captcha_key" "$captcha_code" "$remember_me"
+payload=$(SMART_CORE_PASSWORD="$password" python3 - <<'PY' "$username" "$captcha_key" "$captcha_code" "$remember_me"
 import json
 import sys
 
-username, password, captcha_key, captcha_code, remember_me = sys.argv[1:]
+import os
+username, captcha_key, captcha_code, remember_me = sys.argv[1:]
+password = os.environ["SMART_CORE_PASSWORD"]
 print(json.dumps({
     "username": username,
     "password": password,
@@ -60,10 +62,10 @@ print(json.dumps({
 PY
 )
 
-response=$(curl -sS --fail --max-time 15 --location --request POST "$base_url/api/user/login" \
+response=$(printf %s "$payload" | curl -sS --fail --max-time 15 --request POST "$base_url/api/user/login" \
   --header 'Content-Type: application/json' \
   --header 'Accept: */*' \
-  --data-raw "$payload")
+  --data-binary @-)
 
 TOKEN_RESPONSE="$response" python3 - <<'PY'
 import json
@@ -76,15 +78,18 @@ except Exception as exc:
     print(f"登录响应不是合法 JSON：{exc}", file=sys.stderr)
     sys.exit(1)
 
+if not isinstance(response, dict):
+    sys.exit("登录响应格式错误")
 code = response.get("code")
-message = response.get("msg") or response.get("message") or ""
-data = response.get("data") if isinstance(response, dict) else None
+data = response.get("data")
+if isinstance(data, dict) and (data.get("violations") or {}).get("valid") is False:
+    sys.exit("账号需要重置，停止联调")
 token = response.get("token")
 if not token and isinstance(data, dict):
     token = data.get("token")
 
 if code not in (0, "0", None) or not token:
-    print(f"获取 token 失败：code={code}, msg={message}", file=sys.stderr)
+    print("获取 token 失败，请核对环境和登录状态", file=sys.stderr)
     sys.exit(1)
 
 print(token)

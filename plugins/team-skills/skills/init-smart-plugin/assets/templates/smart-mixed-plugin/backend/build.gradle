@@ -70,8 +70,14 @@ task 发布 {
 
         def uploadUrl = "http://192.168.50.122:8081/repository/smart-package/${outbookPackager.id}/${branch}/${outbookPackager.fileName}.jar"
 
+        // 仅发布任务读取私有 netrc 文件，普通构建无需上传凭据。
+        def netrcPath = System.getenv('SMART_UPLOAD_NETRC')
+        if (!netrcPath || !file(netrcPath).isFile()) {
+            throw new GradleException('发布需要 SMART_UPLOAD_NETRC 指向私有 netrc 文件')
+        }
         exec {
-            commandLine 'curl', '-u', 'admin:admin', '--upload-file', jarFile.absolutePath, uploadUrl
+            commandLine 'curl', '--disable', '--fail', '--netrc-file', file(netrcPath).absolutePath,
+                    '--upload-file', jarFile.absolutePath, uploadUrl
         }
         println "已上传到: ${uploadUrl}"
     }

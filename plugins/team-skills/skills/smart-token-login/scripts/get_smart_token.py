@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sqlite3
 import sys
@@ -65,7 +66,7 @@ def parse_jdbc_mysql(jdbc_url: str) -> dict[str, Any]:
     raw = jdbc_url[len("jdbc:") :]
     parsed = urllib.parse.urlparse(raw)
     if not parsed.hostname or not parsed.path.strip("/"):
-        raise SmartTokenError(f"无法解析 MySQL JDBC URL: {jdbc_url}")
+        raise SmartTokenError("无法解析 MySQL JDBC URL")
     return {
         "host": parsed.hostname,
         "port": parsed.port or 3306,
@@ -80,7 +81,7 @@ def parse_mysql_url(url: str) -> dict[str, Any]:
     if parsed.scheme not in {"mysql", "mysql+pymysql"}:
         raise SmartTokenError("当前脚本仅内置支持 jdbc:mysql://、mysql:// 和 sqlite 文件")
     if not parsed.hostname or not parsed.path.strip("/"):
-        raise SmartTokenError(f"无法解析 MySQL URL: {url}")
+        raise SmartTokenError("无法解析 MySQL URL")
     return {
         "host": parsed.hostname,
         "port": parsed.port or 3306,
@@ -198,21 +199,20 @@ def post_json(url: str, payload: dict[str, Any], timeout: float) -> dict[str, An
         with urllib.request.urlopen(request, timeout=timeout) as response:
             body = response.read().decode("utf-8")
     except urllib.error.HTTPError as exc:
-        body = exc.read().decode("utf-8", errors="replace")
-        raise SmartTokenError(f"登录接口 HTTP {exc.code}: {body}") from exc
+        raise SmartTokenError(f"登录接口 HTTP {exc.code}") from exc
     except urllib.error.URLError as exc:
-        raise SmartTokenError(f"无法连接登录接口: {exc.reason}") from exc
+        raise SmartTokenError("无法连接登录接口") from exc
 
     try:
         return json.loads(body)
     except json.JSONDecodeError as exc:
-        raise SmartTokenError(f"登录接口返回不是 JSON: {body[:300]}") from exc
+        raise SmartTokenError("登录接口返回不是 JSON") from exc
 
 
 def extract_token(response: dict[str, Any]) -> tuple[str, dict[str, Any]]:
     code = response.get("code")
     if code != SUCCESS_CODE:
-        raise LoginResponseError(f"登录失败 code={code}, msg={response.get('msg')}", response)
+        raise LoginResponseError("登录失败，请核对环境与账号状态", response)
 
     data = response.get("data")
     if not isinstance(data, dict):
@@ -224,7 +224,7 @@ def extract_token(response: dict[str, Any]) -> tuple[str, dict[str, Any]]:
 
     token = data.get("token")
     if not token:
-        raise SmartTokenError(f"登录响应缺少 data.token: {json.dumps(response, ensure_ascii=False)[:300]}")
+        raise SmartTokenError("登录响应缺少 data.token")
     return str(token), data
 
 
@@ -318,10 +318,10 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--backend-url", default="http://127.0.0.1:8080", help="Smart backend base URL.")
     parser.add_argument("--frontend-url", help="Frontend URL for token query injection, e.g. http://127.0.0.1:5001/")
     parser.add_argument("--username", help="Login username or DB username filter.")
-    parser.add_argument("--password", help="Plain password override.")
+    parser.add_argument("--password", default=os.getenv("SMART_PASSWORD"), help="Plain password override.")
     parser.add_argument("--db-url", help="jdbc:mysql://host:port/db, mysql://user:pass@host/db, sqlite file path, or sqlite://path.")
     parser.add_argument("--db-user", help="Database username.")
-    parser.add_argument("--db-password", help="Database password.")
+    parser.add_argument("--db-password", default=os.getenv("SMART_DB_PASSWORD"), help="Database password.")
     parser.add_argument(
         "--password-sql",
         help=(
@@ -342,18 +342,17 @@ def main(argv: list[str]) -> int:
     try:
         account = resolve_account(args)
         token, data, login_url = login(args, account)
-        result = build_result(args, account, token, data, login_url)
+        result = build_result(args, account, token if args.show_token else "********", data, login_url)
         if args.json:
-            output = result if args.show_token else {**result, "token": result["tokenMasked"]}
-            if not args.show_token and result.get("frontendLoginUrl"):
-                output["frontendLoginUrl"] = result["frontendLoginUrl"].replace(result["token"], result["tokenMasked"])
-                output["cookieScript"] = result["cookieScript"].replace(result["token"], result["tokenMasked"])
-            print(json.dumps(output, ensure_ascii=False, indent=2))
+            print(json.dumps(result, ensure_ascii=False, indent=2))
         else:
             print_human(result, args.show_token)
         return 0
     except SmartTokenError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
+    except Exception:
+        print("ERROR: 登录或数据库访问失败，请核对环境配置", file=sys.stderr)
         return 1
 
 

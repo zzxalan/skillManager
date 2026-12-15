@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import shutil
 import sys
@@ -122,14 +123,27 @@ def replace_tokens(value: str, replacements: dict[str, str]) -> str:
 
 
 def copy_template(template_dir: Path, target_dir: Path, replacements: dict[str, str]) -> None:
-    for source in sorted(template_dir.rglob("*")):
+    excluded = {".git", ".gradle", ".idea", ".cache", ".vite", ".pnpm-store",
+                "__pycache__", "node_modules", "build", "dist", "out", "coverage"}
+
+    def fail(error: OSError) -> None:
+        raise error
+
+    def files():
+        for root, dirs, names in os.walk(template_dir, onerror=fail):
+            base = Path(root)
+            dirs[:] = sorted(d for d in dirs if d not in excluded and not (base / d).is_symlink())
+            for name in sorted(names):
+                path = base / name
+                if name in {".DS_Store", ".env", ".env.local"} or name.endswith((".pyc", ".local")):
+                    continue
+                if not path.is_symlink():
+                    yield path
+
+    for source in files():
         relative = source.relative_to(template_dir)
         rendered_parts = [replace_tokens(part, replacements) for part in relative.parts]
         destination = target_dir.joinpath(*rendered_parts)
-
-        if source.is_dir():
-            destination.mkdir(parents=True, exist_ok=True)
-            continue
 
         destination.parent.mkdir(parents=True, exist_ok=True)
         raw = source.read_bytes()
@@ -150,7 +164,11 @@ def generate(config: PluginConfig, force: bool) -> None:
     if not template_dir.exists():
         raise UsageError(f"模板目录不存在：{template_dir}")
 
-    if config.target_dir.exists():
+    target = config.target_dir
+    if (target.is_symlink() or target == template_dir
+            or template_dir in target.parents or target in template_dir.parents):
+        raise UsageError("目标目录不能为符号链接或与模板重叠")
+    if target.exists():
         if not force:
             raise UsageError(f"目标目录已存在，默认不覆盖：{config.target_dir}")
         shutil.rmtree(config.target_dir)

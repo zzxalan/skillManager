@@ -1,9 +1,5 @@
 # 后端定时任务
 
-## 适用场景
-
-在新增或修改定时任务、Job、Trigger、任务初始化、插件卸载清理与调度链路时，读取本文件。
-
 ## 强制规则
 
 - 不到万不得已不要新增定时任务；先证明该需求不能通过实时计算、按需计算、触发式计算、查询时派生或写入时同步等方式完成，再考虑调度方案。
@@ -33,22 +29,3 @@
 - 通过裸线程、`Timer` 或临时循环任务绕开统一调度体系。
 - 以为定时任务天然可靠且时间准确，忽略调度延迟、执行堆积、节点负载和停机窗口带来的时间偏差。
 - 新增任务时只关注启动，不关注插件停止或重启后的清理。
-
-## 开发或评审检查点
-
-- 是否已经证明该需求不能优先用计算式方案替代，而是必须使用调度。
-- 是否使用了基座 Quartz，而不是自建调度方案。
-- 固定周期任务的 Job 和 Trigger 是否纳入 Spring Bean 与插件生命周期。
-- 若存在即时补发或一次性执行，是否通过 `SchedulerManager` 操作主调度器，而不是创建新的 Scheduler。
-- 动态 Trigger 是否携带 `pluginId`，从而能被基座在插件停止、卸载或补救清理时正确回收。
-- 是否说明了定时执行带来的时间误差和性能开销为何仍可接受。
-- 插件停用、卸载、重启后是否有任务残留风险。
-- 任务 identity、group、cron 与日志是否清晰可追踪。
-
-## 仓库参考位置
-
-- `backend/src/main/java/com/outbook/smart/listener/QuartzListener.java`
-- `backend/src/main/java/com/outbook/smart/component/quartz/SchedulerManager.java`
-- `backend/src/main/java/com/outbook/smart/media/config/VideoTranscodeJobConfig.java`
-- `../smart-door-mixed/backend/src/main/java/com/outbook/smart/door/config/JobConfig.java`
-- `../smart-face-mixed/backend/src/main/java/com/outbook/smart/face/service/impl/FaceUploadRecordServiceImpl.java`
